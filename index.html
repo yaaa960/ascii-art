@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASCII ART</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;background:#000;color:#fff;font:18px/1.6 'DotGothic16',monospace;display:flex;align-items:center;justify-content:center;padding:24px}
+main{width:100%;max-width:360px}
+h1{font-size:28px;font-weight:400;text-align:center;letter-spacing:.2em;margin-bottom:24px}
+.win{border:4px double #fff;padding:16px 12px}
+a{display:block;color:#fff;text-decoration:none;padding:6px 8px;overflow-wrap:anywhere}
+a::before{content:"▶";margin-right:10px;visibility:hidden}
+a.on{background:#fff;color:#000}
+a.on::before{visibility:visible}
+p{text-align:center;font-size:13px;margin-top:20px;color:#fff}
+.px{font-family:'Press Start 2P',monospace}
+.bar{display:flex;justify-content:space-between;font-size:10px;margin-bottom:40px}
+h1{font-family:'Press Start 2P',monospace;font-size:30px;line-height:1.5;letter-spacing:0;text-shadow:4px 4px 0 #000,6px 6px 0 #fff}
+.start{font-size:12px;margin:28px 0;animation:blink 1s steps(1) infinite}
+a.on::before{animation:blink .6s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar px"><span>1P 000000</span><span>HI 999999</span></div>
+  <h1>ASCII<br>ART</h1>
+  <p class="start px">PUSH START</p>
+  <div class="win" id="list">よみこみちゅう…</div>
+  <p>さくひんを えらんでください</p>
+  <p class="px" style="font-size:9px;margin-top:32px">© 1996 SHO SOFT</p>
+</main>
+<script>
+const list=document.getElementById('list');
+let items=[],cur=0;
+function select(i){
+  if(!items.length)return;
+  items[cur].classList.remove('on');
+  cur=(i+items.length)%items.length;
+  items[cur].classList.add('on');
+}
+function show(names){
+  list.textContent=names.length?'':'さくひんが ありません';
+  items=names.map((name,i)=>{
+    const a=document.createElement('a');
+    a.href=encodeURIComponent(name);
+    a.textContent=name.replace(/\.html$/i,'');
+    a.onmouseenter=a.onfocus=()=>select(i);
+    list.appendChild(a);
+    return a;
+  });
+  cur=0;select(0);
+}
+addEventListener('keydown',e=>{
+  if(!items.length)return;
+  if(e.key==='ArrowDown'){e.preventDefault();select(cur+1)}
+  if(e.key==='ArrowUp'){e.preventDefault();select(cur-1)}
+  if(e.key==='Enter'){e.preventDefault();items[cur].click()}
+});
+fetch('https://api.github.com/repos/yaaa960/ascii-art/contents/')
+  .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(f=>show(f.map(x=>x.name).filter(n=>/\.html$/i.test(n)&&n!=='index.html')))
+  .catch(()=>{list.textContent='よみこめませんでした。あとで ためしてください'});
+</script>
+<canvas id="snow"></canvas>
+<script>
+const c=document.getElementById('snow'),g=c.getContext('2d');
+let flakes=[],tick=0;
+function size(){
+  c.width=c.clientWidth;c.height=c.clientHeight;
+  flakes=Array.from({length:Math.round(c.width*c.height/7000)},()=>({
+    x:Math.random()*c.width,y:Math.random()*c.height,s:Math.random()<.8?2:4,p:Math.random()*6.28}));
+}
+function step(){
+  g.clearRect(0,0,c.width,c.height);g.fillStyle='#fff';tick++;
+  for(const f of flakes){
+    f.y=(f.y+f.s*.7)%c.height;
+    const x=f.x+Math.sin(tick*.05+f.p)*8;
+    g.fillRect(x&~1,f.y&~1,f.s,f.s);
+  }
+}
+addEventListener('resize',size);
+size();setInterval(step,50);
+</script>
+</body>
+</html>
